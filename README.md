@@ -82,6 +82,10 @@ Die Spalte „Standard“ gilt, solange kein Rechte-Plugin wie LuckPerms etwas a
 
 Zwei Sammelrechte sparen Tipparbeit: `waystone.player` enthält alles, was in der Tabelle bei „alle“ steht, `waystone.admin` (Standard OP) alles außer den `bypass`-Rechten.
 
+## Fertige JAR von GitHub
+
+GitHub Actions testet und baut das Plugin bei jedem Pull Request und jeder Änderung auf `main`. Die JAR liegt im Reiter „Actions“: den neuesten Durchlauf von „JAR bauen“ öffnen und unten bei „Artifacts“ herunterladen. Dafür muss man bei GitHub angemeldet sein. Schlägt ein Test fehl, gibt es keine JAR.
+
 ## Selbst bauen
 
 ```
