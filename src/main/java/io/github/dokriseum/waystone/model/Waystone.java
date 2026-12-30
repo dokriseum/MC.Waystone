@@ -12,6 +12,7 @@ import org.bukkit.Material;
  * @param worldName Weltname beim Bauen, nur zur Anzeige und für Menschen, die die Datei lesen
  * @param base      Material des unteren Blocks beim Bauen
  * @param activator Material des oberen Blocks beim Bauen
+ * @param sign      Position des Schildes oder {@code null}, wenn noch keines da ist
  */
 public record Waystone(
         UUID id,
@@ -23,6 +24,8 @@ public record Waystone(
         Material base,
         Material activator,
         Visibility visibility,
+        Scope scope,
+        BlockPos sign,
         long createdAt) {
 
     public Waystone {
@@ -35,14 +38,32 @@ public record Waystone(
         Objects.requireNonNull(base, "base");
         Objects.requireNonNull(activator, "activator");
         Objects.requireNonNull(visibility, "visibility");
+        Objects.requireNonNull(scope, "scope");
     }
 
     public Waystone withName(String newName) {
-        return new Waystone(id, newName, ownerId, ownerName, pos, worldName, base, activator, visibility, createdAt);
+        return new Waystone(
+                id, newName, ownerId, ownerName, pos, worldName, base, activator, visibility, scope, sign, createdAt);
     }
 
     public Waystone withVisibility(Visibility newVisibility) {
-        return new Waystone(id, name, ownerId, ownerName, pos, worldName, base, activator, newVisibility, createdAt);
+        return new Waystone(
+                id, name, ownerId, ownerName, pos, worldName, base, activator, newVisibility, scope, sign, createdAt);
+    }
+
+    public Waystone withScope(Scope newScope) {
+        return new Waystone(
+                id, name, ownerId, ownerName, pos, worldName, base, activator, visibility, newScope, sign, createdAt);
+    }
+
+    /** @param newSign Position des Schildes oder {@code null} */
+    public Waystone withSign(BlockPos newSign) {
+        return new Waystone(
+                id, name, ownerId, ownerName, pos, worldName, base, activator, visibility, scope, newSign, createdAt);
+    }
+
+    public boolean hasSign() {
+        return sign != null;
     }
 
     public boolean isOwner(UUID playerId) {

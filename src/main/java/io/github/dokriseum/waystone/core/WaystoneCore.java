@@ -13,11 +13,14 @@ import io.github.dokriseum.waystone.config.ConfigReader;
 import io.github.dokriseum.waystone.config.Messages;
 import io.github.dokriseum.waystone.cost.ItemCost;
 import io.github.dokriseum.waystone.cost.XpCost;
+import io.github.dokriseum.waystone.menu.MenuListener;
+import io.github.dokriseum.waystone.model.Waystone;
 import io.github.dokriseum.waystone.storage.WaystoneStorage;
 import io.github.dokriseum.waystone.structure.Blueprints;
 import io.github.dokriseum.waystone.teleport.TeleportService;
 import java.io.IOException;
 import java.util.List;
+import java.util.function.Predicate;
 import org.bukkit.event.Listener;
 import org.bukkit.plugin.Plugin;
 
@@ -30,16 +33,19 @@ public final class WaystoneCore implements WaystoneApi {
 
     private final ExtensionPoint<TeleportRule> teleportRules = new ExtensionPoint<>();
     private final ExtensionPoint<AccessFilter> accessFilters = new ExtensionPoint<>();
+    private final ExtensionPoint<Predicate<Waystone>> readiness = new ExtensionPoint<>();
     private final ExtensionPoint<InteractionHandler> interactionHandlers = new ExtensionPoint<>();
     private final ExtensionPoint<MenuButton> menuButtons = new ExtensionPoint<>();
+    private final ExtensionPoint<MenuButton> settingButtons = new ExtensionPoint<>();
     private final ExtensionPoint<SubCommand> subCommands = new ExtensionPoint<>();
     private final ExtensionPoint<CostType> costTypes = new ExtensionPoint<>();
 
     private final Messages messages = new Messages();
+    private final WorldStyles worlds = new WorldStyles();
     private final Blueprints blueprints = new Blueprints();
     private final WaystoneRegistry registry = new WaystoneRegistry();
     private final NamePolicy names = new NamePolicy(registry, messages);
-    private final AccessService access = new AccessService(registry, accessFilters);
+    private final AccessService access = new AccessService(registry, accessFilters, readiness);
     private final WaystoneService waystones;
     private final TeleportService teleports;
     private final InteractionListener interactions;
@@ -66,16 +72,19 @@ public final class WaystoneCore implements WaystoneApi {
         listen(new IntegrityListener(plugin, registry, waystones));
         listen(interactions);
         listen(teleports);
+        listen(new MenuListener());
         listen(modules);
     }
 
     /** Übernimmt neue Einstellungen im laufenden Betrieb. */
     public void reload(ConfigReader config) {
+        MenuListener.closeAll(plugin.getServer());
         modules.disableAll();
         applyConfig(config);
     }
 
     public void stop() {
+        MenuListener.closeAll(plugin.getServer());
         teleports.cancelAll();
         modules.disableAll();
         saver.flush();
@@ -84,6 +93,7 @@ public final class WaystoneCore implements WaystoneApi {
 
     private void applyConfig(ConfigReader config) {
         messages.configure(config.section("messages"));
+        worlds.configure(config.section("worlds"));
         blueprints.configure(config.section("structures"));
         names.configure(config.section("naming"));
         interactions.configure(config.section("interaction"));
@@ -134,6 +144,21 @@ public final class WaystoneCore implements WaystoneApi {
     @Override
     public NamePolicy names() {
         return names;
+    }
+
+    @Override
+    public WorldStyles worlds() {
+        return worlds;
+    }
+
+    @Override
+    public ExtensionPoint<Predicate<Waystone>> readiness() {
+        return readiness;
+    }
+
+    @Override
+    public ExtensionPoint<MenuButton> settingButtons() {
+        return settingButtons;
     }
 
     @Override

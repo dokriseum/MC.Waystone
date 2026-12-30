@@ -4,6 +4,7 @@ import io.github.dokriseum.waystone.api.ModuleContext;
 import io.github.dokriseum.waystone.api.WaystoneApi;
 import io.github.dokriseum.waystone.api.WaystoneModule;
 import io.github.dokriseum.waystone.core.NamePolicy;
+import io.github.dokriseum.waystone.core.Permissions;
 import io.github.dokriseum.waystone.model.Waystone;
 import org.bukkit.GameMode;
 import org.bukkit.Material;
@@ -38,8 +39,9 @@ public final class RenameItemModule implements WaystoneModule {
         if (item.getType() != tool || meta == null || !meta.hasDisplayName()) {
             return false;
         }
-        if (!api.access().canManage(player, waystone)) {
-            api.messages().send(player, "protected", "owner", waystone.ownerName());
+        if (!api.access().may(player, Permissions.RENAME, waystone)) {
+            String refusal = api.access().refusalKey(player, Permissions.RENAME);
+            api.messages().send(player, refusal, "owner", waystone.ownerName());
             return true;
         }
         NamePolicy.Result result = api.names().check(player, meta.getDisplayName(), waystone);
@@ -52,7 +54,7 @@ public final class RenameItemModule implements WaystoneModule {
         if (result.name().equals(waystone.name())) {
             return true;
         }
-        api.waystones().rename(waystone, result.name());
+        api.waystones().update(waystone.id(), current -> current.withName(result.name()));
         if (consume && player.getGameMode() != GameMode.CREATIVE) {
             item.setAmount(item.getAmount() - 1);
             player.getInventory().setItemInMainHand(item);

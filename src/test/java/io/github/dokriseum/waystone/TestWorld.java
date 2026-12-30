@@ -20,6 +20,12 @@ final class TestWorld extends WorldMock {
         this.groundHeight = groundHeight;
     }
 
+    /** MockBukkit merkt sich nur ausdrücklich geladene Chunks, nicht die, in denen etwas steht. */
+    @Override
+    public boolean isChunkLoaded(int x, int z) {
+        return true;
+    }
+
     @Override
     public BlockMock getBlockAt(Coordinate coordinate) {
         return createBlock(coordinate);

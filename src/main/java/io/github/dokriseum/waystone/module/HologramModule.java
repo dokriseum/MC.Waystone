@@ -46,7 +46,7 @@ public final class HologramModule implements WaystoneModule {
         Holograms holograms = new Holograms(context);
         context.onDisable(holograms::removeAll);
         context.listen(holograms);
-        context.api().registry().all().forEach(holograms::update);
+        context.api().registry().all().forEach(waystone -> holograms.update(waystone.id()));
     }
 
     private static final class Holograms implements Listener {
@@ -73,12 +73,12 @@ public final class HologramModule implements WaystoneModule {
 
         @EventHandler(priority = EventPriority.MONITOR)
         public void onCreated(WaystoneCreatedEvent event) {
-            update(event.getWaystone());
+            update(event.getWaystone().id());
         }
 
         @EventHandler(priority = EventPriority.MONITOR)
         public void onChanged(WaystoneChangedEvent event) {
-            update(event.getWaystone());
+            update(event.getWaystone().id());
         }
 
         @EventHandler(priority = EventPriority.MONITOR)
@@ -92,7 +92,8 @@ public final class HologramModule implements WaystoneModule {
             if (!api.registry().inChunk(chunk).isEmpty()) {
                 // Während des Ladens darf man noch keine Objekte in den Chunk setzen.
                 context.plugin().getServer().getScheduler().runTask(
-                        context.plugin(), () -> api.registry().inChunk(chunk).forEach(this::update));
+                        context.plugin(), () -> api.registry().inChunk(chunk)
+                        .forEach(waystone -> update(waystone.id())));
             }
         }
 
@@ -101,14 +102,22 @@ public final class HologramModule implements WaystoneModule {
             api.registry().inChunk(ChunkPos.of(event.getChunk())).forEach(waystone -> remove(waystone.id()));
         }
 
-        private void update(Waystone waystone) {
-            remove(waystone.id());
-            if (lines.isEmpty() || !waystone.pos().isLoaded() || !waystone.isPublic() && !showPrivate) {
+        /** Holt sich immer die neueste Fassung, denn Ereignisse können sich überholen. */
+        private void update(UUID id) {
+            remove(id);
+            api.registry().byId(id).ifPresent(this::show);
+        }
+
+        private void show(Waystone waystone) {
+            if (lines.isEmpty()
+                    || !waystone.pos().isLoaded()
+                    || !api.access().isReady(waystone)
+                    || !waystone.isPublic() && !showPrivate) {
                 return;
             }
             waystone.pos().above(height).ifPresent(location -> {
                 String text = String.join(
-                        "\n", api.messages().format(lines, WaystonePlaceholders.of(waystone, api.messages())));
+                        "\n", api.messages().format(lines, WaystonePlaceholders.of(waystone, api)));
                 displays.put(waystone.id(), location.getWorld().spawn(location, TextDisplay.class, display -> {
                     display.setPersistent(false);
                     display.setText(text);

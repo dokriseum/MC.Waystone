@@ -5,8 +5,11 @@ import io.github.dokriseum.waystone.core.AccessService;
 import io.github.dokriseum.waystone.core.NamePolicy;
 import io.github.dokriseum.waystone.core.WaystoneRegistry;
 import io.github.dokriseum.waystone.core.WaystoneService;
+import io.github.dokriseum.waystone.core.WorldStyles;
+import io.github.dokriseum.waystone.model.Waystone;
 import io.github.dokriseum.waystone.structure.Blueprints;
 import io.github.dokriseum.waystone.teleport.TeleportService;
+import java.util.function.Predicate;
 import org.bukkit.plugin.Plugin;
 
 /**
@@ -37,15 +40,24 @@ public interface WaystoneApi {
 
     NamePolicy names();
 
+    WorldStyles worlds();
+
     Messages messages();
 
     ExtensionPoint<TeleportRule> teleportRules();
 
     ExtensionPoint<AccessFilter> accessFilters();
 
+    /** Bedingungen, ab wann ein Wegschrein fertig ist. Sie gelten für alle, auch für Admins. */
+    ExtensionPoint<Predicate<Waystone>> readiness();
+
     ExtensionPoint<InteractionHandler> interactionHandlers();
 
+    /** Knöpfe unter der Liste der Ziele. */
     ExtensionPoint<MenuButton> menuButtons();
+
+    /** Knöpfe in den Einstellungen, die sich am Schild öffnen. */
+    ExtensionPoint<MenuButton> settingButtons();
 
     ExtensionPoint<SubCommand> subCommands();
 

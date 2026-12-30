@@ -5,8 +5,9 @@ import io.github.dokriseum.waystone.api.ModuleContext;
 import io.github.dokriseum.waystone.api.WaystoneApi;
 import io.github.dokriseum.waystone.api.WaystoneModule;
 import io.github.dokriseum.waystone.command.TargetedCommand;
-import io.github.dokriseum.waystone.core.AccessService;
+import io.github.dokriseum.waystone.core.Permissions;
 import io.github.dokriseum.waystone.menu.Icons;
+import io.github.dokriseum.waystone.model.Visibility;
 import io.github.dokriseum.waystone.model.Waystone;
 import java.util.List;
 import java.util.Optional;
@@ -30,15 +31,17 @@ public final class VisibilityModule implements WaystoneModule {
         WaystoneApi api = context.api();
         context.extend(api.accessFilters(), 100, VisibilityModule::mayUse);
         context.extend(api.interactionHandlers(), InteractionOrder.VISIBILITY, (player, waystone, item) -> {
-            if (mayUse(player, waystone) || player.hasPermission(AccessService.ADMIN)) {
+            if (mayUse(player, waystone) || player.hasPermission(Permissions.ADMIN)) {
                 return false;
             }
             api.messages().send(player, "private");
             return true;
         });
-        context.extend(api.menuButtons(), 100, new ToggleButton(
-                api, context.config().item("public-icon"), context.config().item("private-icon")));
-        context.extend(api.subCommands(), 600, new TargetedCommand("visibility", "visibility", api) {
+        ToggleButton button = new ToggleButton(
+                api, context.config().item("public-icon"), context.config().item("private-icon"));
+        context.extend(api.menuButtons(), 100, button);
+        context.extend(api.settingButtons(), 300, button);
+        context.extend(api.subCommands(), 600, new TargetedCommand("visibility", "visibility", Permissions.VISIBILITY, api) {
             @Override
             protected void run(Player player, Waystone waystone, List<String> args) {
                 toggle(api, player, waystone);
@@ -51,12 +54,13 @@ public final class VisibilityModule implements WaystoneModule {
     }
 
     private static void toggle(WaystoneApi api, Player player, Waystone waystone) {
-        Waystone changed = api.waystones().setVisibility(waystone, waystone.visibility().toggled());
+        Visibility wanted = waystone.visibility().toggled();
+        api.waystones().update(waystone.id(), current -> current.withVisibility(wanted));
         api.messages().send(
                 player,
                 "visibility-changed",
-                "name", changed.name(),
-                "visibility", api.messages().text(changed.isPublic() ? "word-public" : "word-private"));
+                "name", waystone.name(),
+                "visibility", api.messages().text(wanted == Visibility.PUBLIC ? "word-public" : "word-private"));
     }
 
     private record ToggleButton(WaystoneApi api, Material publicIcon, Material privateIcon) implements MenuButton {
@@ -68,7 +72,7 @@ public final class VisibilityModule implements WaystoneModule {
 
         @Override
         public Optional<ItemStack> icon(Player player, Waystone origin) {
-            if (!api.access().canManage(player, origin)) {
+            if (!api.access().may(player, Permissions.VISIBILITY, origin)) {
                 return Optional.empty();
             }
             String key = origin.isPublic() ? "menu-public" : "menu-private";

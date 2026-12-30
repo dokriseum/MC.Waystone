@@ -13,8 +13,6 @@ import org.bukkit.command.CommandSender;
 /** Regeln für die Namen der Wegschreine, Abschnitt {@code naming}. */
 public final class NamePolicy {
 
-    private static final String COLOR_PERMISSION = "waystone.name.colors";
-
     private final WaystoneRegistry registry;
     private final Messages messages;
     private String defaultName = "Wegschrein {number}";
@@ -48,7 +46,7 @@ public final class NamePolicy {
      */
     public Result check(CommandSender author, String wish, Waystone current) {
         String cleaned = Text.sanitize(wish);
-        String name = author.hasPermission(COLOR_PERMISSION) ? Text.color(cleaned) : cleaned;
+        String name = author.hasPermission(Permissions.NAME_COLORS) ? Text.color(cleaned) : cleaned;
         if (Text.plain(name).isBlank()) {
             return new Result(null, messages.text("rename-empty"));
         }
@@ -70,7 +68,7 @@ public final class NamePolicy {
         Set<String> taken = takenNames(null);
         if (useItemName && itemName != null) {
             String cleaned = Text.sanitize(itemName);
-            String name = author.hasPermission(COLOR_PERMISSION) ? Text.color(cleaned) : cleaned;
+            String name = author.hasPermission(Permissions.NAME_COLORS) ? Text.color(cleaned) : cleaned;
             if (!Text.plain(name).isBlank() && length(name) <= maxLength) {
                 return unique ? numbered(name, taken) : name;
             }

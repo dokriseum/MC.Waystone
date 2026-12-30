@@ -4,6 +4,7 @@ import io.github.dokriseum.waystone.api.ModuleContext;
 import io.github.dokriseum.waystone.api.WaystoneApi;
 import io.github.dokriseum.waystone.api.WaystoneModule;
 import io.github.dokriseum.waystone.config.ConfigReader;
+import io.github.dokriseum.waystone.core.Permissions;
 import io.github.dokriseum.waystone.core.PistonReach;
 import java.util.Collection;
 import java.util.List;
@@ -55,7 +56,7 @@ public final class ProtectionModule implements WaystoneModule {
     private record Guard(WaystoneApi api) {
 
         boolean isWaystone(Block block) {
-            return api.registry().at(block).isPresent();
+            return api.registry().dependingOn(block).isPresent();
         }
 
         void cancelIfAnyIsWaystone(Cancellable event, Collection<Block> blocks) {
@@ -65,11 +66,15 @@ public final class ProtectionModule implements WaystoneModule {
         }
 
         void cancelUnlessAllowed(Cancellable event, Player player, Block block) {
-            api.registry().at(block)
-                    .filter(waystone -> !api.access().canManage(player, waystone))
+            api.registry().dependingOn(block)
+                    .filter(waystone -> !api.access().may(player, Permissions.BREAK, waystone))
                     .ifPresent(waystone -> {
                         event.setCancelled(true);
-                        api.messages().send(player, "protected", "owner", waystone.ownerName());
+                        api.messages().send(
+                                player,
+                                api.access().refusalKey(player, Permissions.BREAK),
+                                "owner",
+                                waystone.ownerName());
                     });
         }
     }

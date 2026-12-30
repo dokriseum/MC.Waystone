@@ -4,10 +4,17 @@
 #
 #  So funktioniert es im Spiel:
 #    1. Setze eine Redstone-Fackel auf einen Steinblock.
+#    2. Hänge ein Schild an den Stein oder stelle es direkt daneben.
+#       Zeile 1: der Name. Zeile 2: global oder lokal.
+#         global = der Wegschrein taucht in allen Welten auf
+#         lokal  = er taucht nur in seiner eigenen Welt auf
 #       Damit ist der Wegschrein aktiv.
-#    2. Baue irgendwo anders einen zweiten Wegschrein.
-#    3. Klicke einen davon mit der rechten Maustaste an. Es öffnet sich
-#       ein Menü. Klicke dort auf das Ziel, und schon bist du da.
+#    3. Baue irgendwo anders einen zweiten Wegschrein.
+#    4. Klicke mit der rechten Maustaste auf die Fackel oder den Stein. Es
+#       öffnet sich ein Kistenmenü. Klicke dort auf das Ziel, und schon
+#       bist du da.
+#
+#  Wer was darf, regeln Rechte. Die Liste steht ganz unten in dieser Datei.
 #
 #  So änderst du diese Datei:
 #    - Ändere nur, was hinter dem Doppelpunkt steht.
@@ -21,6 +28,9 @@
 #    - Fehlt eine Zeile, nimmt das Plugin den Standardwert.
 #    - Steht irgendwo ein ungültiger Wert, nimmt das Plugin ebenfalls den
 #      Standardwert und schreibt den Grund in die Server-Konsole.
+#    - Die Datei config-vorlage.yml daneben enthält immer den Stand der
+#      installierten Version mit allen Einträgen. Kopiere von dort, was du
+#      brauchst. Änderungen in der Vorlage selbst bewirken nichts.
 #    - Ganz von vorn: Lösche diese Datei und starte den Server neu. Sie
 #      wird dann frisch angelegt. Deine Wegschreine bleiben erhalten, sie
 #      stehen in der Datei waystones.yml.
@@ -106,6 +116,10 @@ creation:
   # PUBLIC = alle, PRIVATE = nur wer ihn gebaut hat.
   default-visibility: PUBLIC
 
+  # Wo taucht ein neuer Wegschrein auf, solange kein Schild etwas anderes
+  # sagt? GLOBAL = in allen Welten, LOCAL = nur in seiner eigenen Welt.
+  default-scope: GLOBAL
+
   limits:
     # So viele Wegschreine darf jeder besitzen. 0 = unbegrenzt.
     default: 0
@@ -129,6 +143,40 @@ creation:
     #     ENDER_PEARL: 1
     #     DIAMOND: 2
     items: {}
+
+
+# ---------------------------------------------------------------------
+#  SCHILD: Name und Reichweite festlegen
+# ---------------------------------------------------------------------
+#  Zeile 1 auf dem Schild ist der Name, Zeile 2 die Reichweite.
+#  Wer das Recht waystone.sign.edit hat, kann das fertige Schild später mit
+#  der rechten Maustaste anklicken und beides ändern. Ohne Rechte-Plugin
+#  haben dieses Recht nur Operatoren.
+sign:
+  # false = Schilder haben mit Wegschreinen nichts zu tun.
+  enabled: true
+
+  # true  = ein Wegschrein funktioniert erst, wenn ein Schild daran hängt.
+  # false = das Schild ist freiwillig.
+  required: true
+
+  # Was darf man in Zeile 2 schreiben? Groß- und Kleinschreibung ist egal.
+  global-words: [global, g, alle, überall]
+  local-words: [lokal, local, l, hier]
+
+  # Farbe des Namens auf dem Schild.
+  name-color: "&1"
+
+  # Zeile 3 und 4. Hier kannst du dieselben Platzhalter wie im Menü nehmen,
+  # zum Beispiel {owner}, {world} oder {x}.
+  extra-lines:
+    - ""
+    - "&8{owner}"
+
+  # Bilder in den Einstellungen, die sich am Schild öffnen.
+  name-icon: NAME_TAG
+  global-icon: ENDER_EYE
+  local-icon: COMPASS
 
 
 # ---------------------------------------------------------------------
@@ -189,6 +237,12 @@ menu:
   # Darunter kommt immer noch eine Reihe mit Knöpfen.
   rows: 3
 
+  # true  = die Ziele sind nach Welten geordnet. Jede Welt beginnt mit einer
+  #         neuen Reihe und einem Bild der Welt ganz links. Die Welt, in der
+  #         man gerade ist, steht oben.
+  # false = alle Ziele stehen in einer einzigen Liste.
+  group-by-world: true
+
   # Reihenfolge der Ziele: NAME = nach dem Alphabet, DISTANCE = das nächste
   # zuerst, CREATED = das älteste zuerst.
   sort: NAME
@@ -206,10 +260,11 @@ menu:
   #   {distance}  Entfernung in Blöcken (oder "andere Welt")
   #   {cost}      was die Reise kostet
   #   {visibility} öffentlich oder privat
+  #   {scope}     global oder lokal
   entry-name: "&b{name}"
   entry-lore:
     - "&7Von: &f{owner}"
-    - "&7Welt: &f{world}"
+    - "&7Welt: &f{world} &7({scope}&7)"
     - "&7Ort: &f{x}, {y}, {z}"
     - "&7Entfernung: &f{distance}"
     - "&7Kosten: &f{cost}"
@@ -220,6 +275,25 @@ menu:
   previous-icon: ARROW
   next-icon: ARROW
   filler-icon: GRAY_STAINED_GLASS_PANE
+
+
+# ---------------------------------------------------------------------
+#  WELTEN: Schönere Namen und Bilder
+# ---------------------------------------------------------------------
+#  Links steht der echte Name der Welt, also der Name ihres Ordners.
+#  Die Reihenfolge hier ist auch die Reihenfolge im Menü.
+#  Welten, die hier fehlen, funktionieren trotzdem. Sie erscheinen dann mit
+#  ihrem echten Namen.
+worlds:
+  world:
+    name: "Oberwelt"
+    icon: GRASS_BLOCK
+  world_nether:
+    name: "Nether"
+    icon: NETHERRACK
+  world_the_end:
+    name: "Ende"
+    icon: END_STONE
 
 
 # ---------------------------------------------------------------------
@@ -241,6 +315,8 @@ teleport:
   combat-block-seconds: 0
 
   # Darf man in eine andere Welt reisen, zum Beispiel in den Nether?
+  # Einzelnen Gruppen kannst du es mit dem Recht waystone.use.crossworld
+  # erlauben oder verbieten.
   cross-world: true
 
   # Von und zu diesen Welten kann man nicht reisen.
@@ -328,7 +404,9 @@ discovery:
 #  SCHUTZ: Was kann einen Wegschrein zerstören?
 # ---------------------------------------------------------------------
 #  true = der Wegschrein ist davor geschützt.
-#  Wer ihn gebaut hat, kann ihn immer abbauen. Damit ist er wieder aus.
+#  Geschützt sind der Stein, die Fackel, das Schild und der Block unter einem
+#  stehenden Schild. Wer den Wegschrein gebaut hat, kann ihn mit dem Recht
+#  waystone.break abbauen. Damit ist er wieder aus.
 protection:
   enabled: true
   # Andere Spieler
@@ -455,6 +533,23 @@ messages:
   rename-too-long: "{prefix}&cDer Name ist zu lang. Erlaubt sind {max} Zeichen."
   rename-taken: "{prefix}&cDen Namen &f{name}&c gibt es schon."
 
+  # Schild
+  sign-needed: "{prefix}Es fehlt noch ein Schild am Stein. &fZeile 1&7: der Name, &fZeile 2&7: global oder lokal."
+  sign-linked: "{prefix}&f{name}&7 ist jetzt aktiv ({scope}&7)."
+  sign-saved: "{prefix}Gespeichert: &f{name}&7, {scope}&7."
+  sign-gone: "{prefix}Ohne Schild ist der Wegschrein aus. Häng ein neues an, dann geht er wieder."
+  sign-scope-missing: "{prefix}&cSchreib in Zeile 2 &fglobal&c (alle Welten) oder &flokal&c (nur diese Welt)."
+  sign-scope-forbidden: "{prefix}&cDu darfst keine Wegschreine auf {scope}&c stellen."
+
+  # Einstellungen am Schild
+  settings-title: "&8Einstellungen: {name}"
+  settings-name: "&eName: &f{name}"
+  settings-name-hint: "&7Klicken, um das Schild neu zu beschriften"
+  settings-global: "&aGlobal"
+  settings-global-hint: "&7Sichtbar in allen Welten. Klicken für lokal"
+  settings-local: "&6Lokal"
+  settings-local-hint: "&7Nur in dieser Welt sichtbar. Klicken für global"
+
   # Benutzen
   no-permission: "{prefix}&cDas darfst du nicht."
   private: "{prefix}&cDieser Wegschrein ist privat."
@@ -465,6 +560,7 @@ messages:
   menu-next: "&eNächste Seite"
   menu-page: "&7Seite {page} von {pages}"
   menu-empty: "&7Noch keine anderen Ziele"
+  menu-world: "&e{world}"
   menu-public: "&aÖffentlich"
   menu-public-hint: "&7Klicken, um ihn auf privat zu stellen"
   menu-private: "&cPrivat"
@@ -494,6 +590,8 @@ messages:
   # Kleine Textbausteine für die Platzhalter
   word-public: "&aöffentlich"
   word-private: "&cprivat"
+  word-global: "&2Global"
+  word-local: "&6Lokal"
   word-free: "nichts"
   word-other-world: "andere Welt"
   word-blocks: "{amount} Blöcke"
@@ -511,7 +609,7 @@ messages:
   command-list-header: "{prefix}Wegschreine: &f{count}&7, Seite {page} von {pages}"
   command-list-line: "&8- &f{name} &7{world} {x}, {y}, {z} &8(&7{owner}&8)"
   command-list-empty: "{prefix}Noch gibt es keine Wegschreine."
-  command-info: "{prefix}&f{name}&7, gebaut von &f{owner}&7 in &f{world}&7 bei &f{x}, {y}, {z}&7, {visibility}"
+  command-info: "{prefix}&f{name}&7, gebaut von &f{owner}&7 in &f{world}&7 bei &f{x}, {y}, {z}&7, {visibility}&7, {scope}"
   command-reloaded: "{prefix}Die Einstellungen sind neu geladen."
   command-reload-failed: "{prefix}&cIn der config.yml ist ein Schreibfehler. Die alten Einstellungen gelten weiter. Mehr dazu steht in der Konsole."
 
@@ -524,3 +622,56 @@ messages:
   help-remove: "schaltet den Wegschrein aus, den du anschaust"
   help-visibility: "stellt den Wegschrein, den du anschaust, auf öffentlich oder privat"
   help-reload: "lädt die config.yml neu"
+
+
+# ---------------------------------------------------------------------
+#  RECHTE: Wer darf was?
+# ---------------------------------------------------------------------
+#  Rechte vergibst du nicht hier, sondern in einem Rechte-Plugin wie
+#  LuckPerms. "Alle" und "OP" sagt, wer das Recht ohne dein Zutun hat.
+#  Beispiel, um Moderatoren das Schild zu erlauben:
+#    /lp group moderator permission set waystone.sign.edit true
+#
+#  Benutzen
+#    waystone.use                  Alle  Menü öffnen und reisen
+#    waystone.use.crossworld       Alle  in andere Welten reisen
+#    waystone.visibility           Alle  eigene auf privat stellen
+#
+#  Bauen
+#    waystone.create               Alle  Wegschreine bauen und beschriften
+#    waystone.break                Alle  eigene abbauen
+#    waystone.scope.global         Alle  die Reichweite global wählen
+#    waystone.scope.local          Alle  die Reichweite lokal wählen
+#    waystone.limit.NAME           -     Obergrenze aus creation.limits.groups
+#
+#  Ändern
+#    waystone.sign.edit            OP    eigene Schilder anklicken und Name
+#                                        und Reichweite ändern
+#    waystone.rename               OP    eigene mit Namensschild oder Befehl
+#                                        umbenennen
+#    waystone.name.colors          OP    Farben in Namen verwenden
+#
+#  Fremde Wegschreine: Zusätzlich zum Recht oben braucht man dasselbe Recht
+#  mit der Endung .others. Diese vier haben nur OPs:
+#    waystone.sign.edit.others, waystone.rename.others,
+#    waystone.break.others, waystone.visibility.others
+#
+#  Befehle
+#    waystone.command.list         Alle  /waystone list
+#    waystone.command.info         Alle  /waystone info
+#    waystone.command.teleport     OP    /waystone tp
+#    waystone.reload               OP    /waystone reload
+#
+#  Ausnahmen von den Regeln
+#    waystone.bypass.limit         OP    beliebig viele bauen
+#    waystone.bypass.cost          -     nichts bezahlen
+#    waystone.bypass.cooldown      -     keine Pause zwischen Reisen
+#    waystone.bypass.warmup        -     kein Countdown
+#    waystone.bypass.combat        -     auch kurz nach einem Kampf reisen
+#    waystone.bypass.scope         -     lokale Ziele auch aus anderen Welten
+#                                        sehen
+#
+#  Sammelrechte
+#    waystone.player               -     alles, was oben bei "Alle" steht
+#    waystone.admin                OP    alles unter Benutzen, Bauen, Ändern
+#                                        und Befehle, auch für fremde

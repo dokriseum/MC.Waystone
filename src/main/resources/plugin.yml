@@ -14,19 +14,55 @@ commands:
 
 permissions:
   waystone.use:
-    description: Wegschreine anklicken und sich teleportieren
+    description: Menü öffnen und reisen
+    default: true
+  waystone.use.crossworld:
+    description: In andere Welten reisen
     default: true
   waystone.create:
-    description: Wegschreine bauen
+    description: Wegschreine bauen und beschriften
     default: true
-  waystone.command.teleport:
-    description: Mit /waystone tp ohne eigenen Startpunkt reisen
+  waystone.break:
+    description: Eigene Wegschreine abbauen
+    default: true
+  waystone.break.others:
+    description: Fremde Wegschreine abbauen, zusammen mit waystone.break
+    default: op
+  waystone.visibility:
+    description: Eigene Wegschreine auf öffentlich oder privat stellen
+    default: true
+  waystone.visibility.others:
+    description: Dasselbe bei fremden, zusammen mit waystone.visibility
+    default: op
+  waystone.scope.global:
+    description: Die Reichweite global wählen
+    default: true
+  waystone.scope.local:
+    description: Die Reichweite lokal wählen
+    default: true
+  waystone.sign.edit:
+    description: Das eigene Schild anklicken und Name und Reichweite ändern
+    default: op
+  waystone.sign.edit.others:
+    description: Dasselbe bei fremden, zusammen mit waystone.sign.edit
+    default: op
+  waystone.rename:
+    description: Eigene Wegschreine mit Namensschild oder Befehl umbenennen
+    default: op
+  waystone.rename.others:
+    description: Dasselbe bei fremden, zusammen mit waystone.rename
     default: op
   waystone.name.colors:
     description: Farbcodes wie &a in Namen verwenden
     default: op
-  waystone.admin:
-    description: Alle Wegschreine sehen, umbenennen und abbauen
+  waystone.command.list:
+    description: /waystone list
+    default: true
+  waystone.command.info:
+    description: /waystone info
+    default: true
+  waystone.command.teleport:
+    description: Mit /waystone tp ohne eigenen Startpunkt reisen
     default: op
   waystone.reload:
     description: Die config.yml neu laden
@@ -46,3 +82,41 @@ permissions:
   waystone.bypass.limit:
     description: Darf beliebig viele Wegschreine besitzen
     default: op
+  waystone.bypass.scope:
+    description: Sieht lokale Wegschreine auch aus anderen Welten
+    default: false
+  waystone.player:
+    description: Alles, was ohne Rechte-Plugin jeder darf
+    default: false
+    children:
+      waystone.use: true
+      waystone.use.crossworld: true
+      waystone.create: true
+      waystone.break: true
+      waystone.visibility: true
+      waystone.scope.global: true
+      waystone.scope.local: true
+      waystone.command.list: true
+      waystone.command.info: true
+  waystone.admin:
+    description: Alle Wegschreine sehen und verwalten, auch private und fremde
+    default: op
+    children:
+      waystone.use: true
+      waystone.use.crossworld: true
+      waystone.create: true
+      waystone.break: true
+      waystone.break.others: true
+      waystone.visibility: true
+      waystone.visibility.others: true
+      waystone.scope.global: true
+      waystone.scope.local: true
+      waystone.sign.edit: true
+      waystone.sign.edit.others: true
+      waystone.rename: true
+      waystone.rename.others: true
+      waystone.name.colors: true
+      waystone.command.list: true
+      waystone.command.info: true
+      waystone.command.teleport: true
+      waystone.reload: true

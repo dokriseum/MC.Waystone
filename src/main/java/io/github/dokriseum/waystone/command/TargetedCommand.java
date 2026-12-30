@@ -13,17 +13,27 @@ public abstract class TargetedCommand extends PlayerCommand {
 
     private static final int REACH = 6;
 
-    protected TargetedCommand(String name, String usage, WaystoneApi api) {
+    private final String permission;
+
+    /** @param permission nötiges Recht. Für fremde Wegschreine gilt zusätzlich die Endung .others. */
+    protected TargetedCommand(String name, String usage, String permission, WaystoneApi api) {
         super(name, usage, api);
+        this.permission = permission;
+    }
+
+    @Override
+    public final String permission() {
+        return permission;
     }
 
     @Override
     protected final void run(Player player, List<String> args) {
         Block block = player.getTargetBlockExact(REACH, FluidCollisionMode.NEVER);
-        Optional<Waystone> waystone = Optional.ofNullable(block).flatMap(api.registry()::at);
+        Optional<Waystone> waystone = Optional.ofNullable(block).flatMap(
+                target -> api.registry().at(target).or(() -> api.registry().bySign(target)));
         if (waystone.isEmpty()) {
             api.messages().send(player, "command-look-at");
-        } else if (requiresOwnership() && !api.access().canManage(player, waystone.get())) {
+        } else if (requiresOwnership() && !api.access().may(player, permission, waystone.get())) {
             api.messages().send(player, "protected", "owner", waystone.get().ownerName());
         } else {
             run(player, waystone.get(), args);

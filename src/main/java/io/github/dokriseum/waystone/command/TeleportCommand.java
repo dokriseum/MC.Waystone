@@ -3,6 +3,7 @@ package io.github.dokriseum.waystone.command;
 import io.github.dokriseum.waystone.api.WaystoneApi;
 import io.github.dokriseum.waystone.config.Text;
 import io.github.dokriseum.waystone.core.NamePolicy;
+import io.github.dokriseum.waystone.core.Permissions;
 import io.github.dokriseum.waystone.model.Waystone;
 import java.util.List;
 import java.util.Optional;
@@ -18,7 +19,7 @@ public final class TeleportCommand extends PlayerCommand {
 
     @Override
     public String permission() {
-        return "waystone.command.teleport";
+        return Permissions.COMMAND_TELEPORT;
     }
 
     @Override

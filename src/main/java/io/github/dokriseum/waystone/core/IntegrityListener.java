@@ -44,7 +44,9 @@ public final class IntegrityListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onBreak(BlockBreakEvent event) {
         registry.at(event.getBlock())
-                .ifPresent(waystone -> service.remove(waystone, RemovalCause.BROKEN, event.getPlayer()));
+                .ifPresentOrElse(
+                        waystone -> service.remove(waystone, RemovalCause.BROKEN, event.getPlayer()),
+                        () -> verifySoon(List.of(event.getBlock())));
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -99,7 +101,7 @@ public final class IntegrityListener implements Listener {
 
     private void verifySoon(Collection<Block> blocks) {
         verifyNextTick(blocks.stream()
-                .flatMap(block -> registry.at(block).stream())
+                .flatMap(block -> registry.dependingOn(block).stream())
                 .distinct()
                 .toList());
     }

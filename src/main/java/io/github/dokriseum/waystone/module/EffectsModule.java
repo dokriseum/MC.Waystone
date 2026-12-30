@@ -43,7 +43,7 @@ public final class EffectsModule implements WaystoneModule {
         int interval = ambientConfig.integer("interval-ticks", 5);
         if (ambient.particle() != null && ambient.count() > 0) {
             context.repeat(interval, () -> context.api().registry().all().stream()
-                    .filter(waystone -> waystone.pos().isLoaded())
+                    .filter(waystone -> waystone.pos().isLoaded() && context.api().access().isReady(waystone))
                     .forEach(waystone -> play(ambient, waystone)));
         }
     }

@@ -2,6 +2,7 @@ package io.github.dokriseum.waystone.command;
 
 import io.github.dokriseum.waystone.api.SubCommand;
 import io.github.dokriseum.waystone.config.Messages;
+import io.github.dokriseum.waystone.core.Permissions;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 import org.bukkit.command.CommandSender;
@@ -25,7 +26,7 @@ public final class ReloadCommand implements SubCommand {
 
     @Override
     public String permission() {
-        return "waystone.reload";
+        return Permissions.RELOAD;
     }
 
     @Override

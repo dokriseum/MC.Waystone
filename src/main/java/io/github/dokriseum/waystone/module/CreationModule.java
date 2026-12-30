@@ -6,8 +6,10 @@ import io.github.dokriseum.waystone.api.WaystoneModule;
 import io.github.dokriseum.waystone.api.event.WaystoneRemovedEvent;
 import io.github.dokriseum.waystone.config.ConfigReader;
 import io.github.dokriseum.waystone.config.Messages;
+import io.github.dokriseum.waystone.core.Permissions;
 import io.github.dokriseum.waystone.cost.Cost;
 import io.github.dokriseum.waystone.model.BlockPos;
+import io.github.dokriseum.waystone.model.Scope;
 import io.github.dokriseum.waystone.model.Visibility;
 import io.github.dokriseum.waystone.model.Waystone;
 import java.util.HashMap;
@@ -27,10 +29,6 @@ import org.bukkit.inventory.meta.ItemMeta;
 
 /** Macht aus zwei passenden Blöcken einen Wegschrein. */
 public final class CreationModule implements WaystoneModule {
-
-    private static final String PERMISSION = "waystone.create";
-    private static final String BYPASS_LIMIT = "waystone.bypass.limit";
-    private static final String LIMIT_PREFIX = "waystone.limit.";
 
     @Override
     public String id() {
@@ -65,6 +63,7 @@ public final class CreationModule implements WaystoneModule {
         private final List<String> blockedWorlds;
         private final int minDistance;
         private final Visibility defaultVisibility;
+        private final Scope defaultScope;
         private final int defaultLimit;
         private final Map<String, Integer> groupLimits = new HashMap<>();
         private final Cost cost;
@@ -78,6 +77,7 @@ public final class CreationModule implements WaystoneModule {
             blockedWorlds = config.strings("blocked-worlds");
             minDistance = config.integer("min-distance", 0);
             defaultVisibility = config.choice(Visibility.class, "default-visibility");
+            defaultScope = config.choice(Scope.class, "default-scope");
             ConfigReader limits = config.section("limits");
             defaultLimit = limits.integer("default", 0);
             ConfigReader groups = limits.section("groups");
@@ -125,15 +125,20 @@ public final class CreationModule implements WaystoneModule {
                     base.getType(),
                     activator.getType(),
                     defaultVisibility,
+                    defaultScope,
+                    null,
                     System.currentTimeMillis());
             api.waystones().create(player, waystone).ifPresent(created -> {
                 cost.take(player, 0);
-                messages.send(player, "created", "name", created.name());
+                // Fehlt noch das Schild, meldet sich das Modul "sign" selbst.
+                if (created.equals(api.registry().byId(created.id()).orElse(null)) && api.access().isReady(created)) {
+                    messages.send(player, "created", "name", created.name());
+                }
             });
         }
 
         private Optional<String> problem(Player player, Block base) {
-            if (!player.hasPermission(PERMISSION)) {
+            if (!player.hasPermission(Permissions.CREATE)) {
                 return Optional.of(messages.text("create-no-permission"));
             }
             if (blockedWorlds.contains(base.getWorld().getName())) {
@@ -159,11 +164,11 @@ public final class CreationModule implements WaystoneModule {
 
         /** @return 0, wenn es keine Grenze gibt */
         private int limitOf(Player player) {
-            if (player.hasPermission(BYPASS_LIMIT)) {
+            if (player.hasPermission(Permissions.BYPASS_LIMIT)) {
                 return 0;
             }
             List<Integer> own = groupLimits.entrySet().stream()
-                    .filter(group -> player.hasPermission(LIMIT_PREFIX + group.getKey()))
+                    .filter(group -> player.hasPermission(Permissions.LIMIT_PREFIX + group.getKey()))
                     .map(Map.Entry::getValue)
                     .toList();
             if (own.isEmpty()) {

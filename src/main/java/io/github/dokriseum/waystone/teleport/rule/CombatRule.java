@@ -2,6 +2,7 @@ package io.github.dokriseum.waystone.teleport.rule;
 
 import io.github.dokriseum.waystone.api.TeleportRule;
 import io.github.dokriseum.waystone.config.Messages;
+import io.github.dokriseum.waystone.core.Permissions;
 import io.github.dokriseum.waystone.teleport.TeleportContext;
 import java.util.Optional;
 import org.bukkit.entity.Entity;
@@ -15,8 +16,6 @@ import org.bukkit.event.entity.EntityDamageByEntityEvent;
 /** Keine Flucht aus dem Kampf zwischen Spielern. */
 public final class CombatRule implements TeleportRule, Listener {
 
-    private static final String BYPASS = "waystone.bypass.combat";
-
     private final Timer timer;
     private final Messages messages;
 
@@ -28,7 +27,7 @@ public final class CombatRule implements TeleportRule, Listener {
     @Override
     public Optional<String> problem(TeleportContext context) {
         long seconds = timer.secondsLeft(context.player().getUniqueId());
-        return seconds == 0 || context.player().hasPermission(BYPASS)
+        return seconds == 0 || context.player().hasPermission(Permissions.BYPASS_COMBAT)
                 ? Optional.empty()
                 : Optional.of(messages.text("teleport-combat", "seconds", seconds));
     }

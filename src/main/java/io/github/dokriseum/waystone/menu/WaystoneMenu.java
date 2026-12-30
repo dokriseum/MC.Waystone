@@ -1,121 +1,93 @@
 package io.github.dokriseum.waystone.menu;
 
-import io.github.dokriseum.waystone.api.MenuButton;
 import io.github.dokriseum.waystone.api.WaystoneApi;
 import io.github.dokriseum.waystone.config.Messages;
 import io.github.dokriseum.waystone.core.NamePolicy;
 import io.github.dokriseum.waystone.core.WaystonePlaceholders;
 import io.github.dokriseum.waystone.model.Waystone;
 import io.github.dokriseum.waystone.teleport.TeleportContext;
+import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
-import java.util.UUID;
-import org.bukkit.Bukkit;
 import org.bukkit.Material;
+import org.bukkit.World;
 import org.bukkit.entity.Player;
-import org.bukkit.inventory.Inventory;
-import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
 
-/** Das geöffnete Menü einer Person an einem bestimmten Wegschrein. */
-public final class WaystoneMenu implements InventoryHolder {
+/** Die Liste der Ziele, auf Wunsch nach Welten geordnet. */
+public final class WaystoneMenu extends ClickMenu {
 
-    private static final int COLUMNS = 9;
     private static final int PREVIOUS = 0;
     private static final int PAGE = 4;
     private static final int NEXT = 8;
 
-    private final Plugin plugin;
-    private final WaystoneApi api;
+    /** Eine Reihe im Menü. {@code world} ist {@code null}, wenn links kein Weltsymbol steht. */
+    private record Row(World world, List<TeleportContext> targets) {}
+
     private final MenuSettings settings;
-    private final Player player;
-    private final UUID originId;
-    private final Inventory inventory;
-    private final int pageSize;
-    /** Was ein Klick auf einen Platz bewirkt. Wird bei jedem Zeichnen neu gefüllt. */
-    private final Map<Integer, Runnable> actions = new HashMap<>();
     private int page;
 
     public WaystoneMenu(Plugin plugin, WaystoneApi api, MenuSettings settings, Player player, Waystone origin) {
-        this.plugin = plugin;
-        this.api = api;
-        this.settings = settings;
-        this.player = player;
-        this.originId = origin.id();
-        this.pageSize = settings.rows() * COLUMNS;
-        this.inventory = Bukkit.createInventory(
-                this,
-                pageSize + COLUMNS,
+        super(
+                plugin,
+                api,
+                player,
+                origin,
+                settings.rows() + 1,
                 api.messages().format(settings.title(), "name", origin.name()));
+        this.settings = settings;
     }
 
     @Override
-    public Inventory getInventory() {
-        return inventory;
-    }
-
-    public void open() {
-        api.registry().byId(originId).ifPresent(origin -> {
-            draw(origin);
-            player.openInventory(inventory);
-        });
-    }
-
-    public void click(int slot) {
-        Runnable action = actions.get(slot);
-        if (action != null) {
-            action.run();
-        }
-    }
-
-    private void redraw() {
-        api.registry().byId(originId).ifPresentOrElse(this::draw, this::closeSoon);
-    }
-
-    private void draw(Waystone origin) {
-        inventory.clear();
-        actions.clear();
-        List<TeleportContext> targets = targets(origin);
-        int pages = Math.max(1, Math.ceilDiv(targets.size(), pageSize));
+    protected void draw(Waystone origin) {
+        List<Row> rows = rows(targets(origin));
+        int pages = Math.max(1, Math.ceilDiv(rows.size(), settings.rows()));
         page = Math.clamp(page, 0, pages - 1);
 
-        int first = page * pageSize;
-        for (int slot = 0; slot < pageSize && first + slot < targets.size(); slot++) {
-            TeleportContext target = targets.get(first + slot);
-            set(slot, entry(target), () -> {
+        List<Row> visible = rows.stream().skip((long) page * settings.rows()).limit(settings.rows()).toList();
+        for (int index = 0; index < visible.size(); index++) {
+            drawRow(visible.get(index), index * COLUMNS, origin);
+        }
+        drawNavigation(pages, rows.isEmpty());
+        drawButtons(api.menuButtons().all(), buttonRow(), origin);
+    }
+
+    private void drawRow(Row row, int firstSlot, Waystone origin) {
+        int slot = firstSlot;
+        if (row.world() != null) {
+            String name = api.messages().text("menu-world", "world", api.worlds().name(row.world().getName()));
+            set(slot++, icon(api.worlds().icon(row.world()), name), null);
+        }
+        for (TeleportContext target : row.targets()) {
+            set(slot++, entry(target), () -> {
                 closeSoon();
                 api.teleports().request(player, origin, target.target());
             });
         }
-        drawButtons(origin, pages, targets.isEmpty());
     }
 
-    private void drawButtons(Waystone origin, int pages, boolean empty) {
+    private void drawNavigation(int pages, boolean empty) {
         Messages messages = api.messages();
         for (int column = 0; column < COLUMNS; column++) {
-            set(pageSize + column, icon(settings.fillerIcon(), " "), null);
+            set(buttonRow() + column, icon(settings.fillerIcon(), " "), null);
         }
         if (page > 0) {
-            set(pageSize + PREVIOUS, icon(settings.previousIcon(), messages.text("menu-previous")), () -> turn(-1));
+            set(buttonRow() + PREVIOUS, icon(settings.previousIcon(), messages.text("menu-previous")), () -> turn(-1));
         }
         if (page < pages - 1) {
-            set(pageSize + NEXT, icon(settings.nextIcon(), messages.text("menu-next")), () -> turn(1));
+            set(buttonRow() + NEXT, icon(settings.nextIcon(), messages.text("menu-next")), () -> turn(1));
         }
         String info = empty
                 ? messages.text("menu-empty")
                 : messages.text("menu-page", "page", page + 1, "pages", pages);
-        set(pageSize + PAGE, icon(Material.PAPER, info), null);
+        set(buttonRow() + PAGE, icon(Material.PAPER, info), null);
+    }
 
-        for (MenuButton button : api.menuButtons().all()) {
-            button.icon(player, origin).ifPresent(icon -> set(pageSize + button.column(), icon, () -> {
-                api.registry().byId(originId).ifPresent(current -> button.click(player, current));
-                redraw();
-            }));
-        }
+    private int buttonRow() {
+        return settings.rows() * COLUMNS;
     }
 
     private void turn(int direction) {
@@ -123,16 +95,45 @@ public final class WaystoneMenu implements InventoryHolder {
         redraw();
     }
 
-    private void set(int slot, ItemStack icon, Runnable action) {
-        inventory.setItem(slot, icon);
-        if (action != null) {
-            actions.put(slot, action);
+    /** Teilt die Ziele auf Reihen auf. Nach Welten geordnet beginnt jede Welt mit einer neuen Reihe. */
+    private List<Row> rows(List<TeleportContext> targets) {
+        List<Row> rows = new ArrayList<>();
+        if (!settings.groupByWorld()) {
+            split(targets, COLUMNS).forEach(part -> rows.add(new Row(null, part)));
+            return rows;
         }
+        Map<World, List<TeleportContext>> byWorld = new LinkedHashMap<>();
+        targets.stream()
+                .sorted(worldOrder())
+                .forEach(target -> byWorld.computeIfAbsent(worldOf(target), key -> new ArrayList<>()).add(target));
+        byWorld.forEach((world, inWorld) ->
+                split(inWorld, COLUMNS - 1).forEach(part -> rows.add(new Row(world, part))));
+        return rows;
+    }
+
+    /** Die eigene Welt zuerst, dann wie in der Konfiguration, zuletzt nach Namen. */
+    private Comparator<TeleportContext> worldOrder() {
+        return Comparator.comparing(TeleportContext::otherWorld)
+                .thenComparing(target -> api.worlds().order(worldOf(target).getName()))
+                .thenComparing(target -> worldOf(target).getName());
+    }
+
+    private static World worldOf(TeleportContext target) {
+        // Ziele in nicht geladenen Welten hat AccessService.usableBy schon aussortiert.
+        return target.target().pos().world().orElseThrow();
+    }
+
+    private static <T> List<List<T>> split(List<T> list, int size) {
+        List<List<T>> parts = new ArrayList<>();
+        for (int start = 0; start < list.size(); start += size) {
+            parts.add(list.subList(start, Math.min(list.size(), start + size)));
+        }
+        return parts;
     }
 
     private List<TeleportContext> targets(Waystone origin) {
         return api.access().usableBy(player).stream()
-                .filter(waystone -> !waystone.id().equals(originId))
+                .filter(waystone -> !waystone.id().equals(origin.id()))
                 .map(waystone -> api.teleports().preview(player, origin, waystone))
                 .sorted(order())
                 .toList();
@@ -152,7 +153,7 @@ public final class WaystoneMenu implements InventoryHolder {
 
     private ItemStack entry(TeleportContext context) {
         Messages messages = api.messages();
-        Map<String, String> values = WaystonePlaceholders.of(context.target(), messages);
+        Map<String, String> values = WaystonePlaceholders.of(context.target(), api);
         values.put("distance", context.otherWorld()
                 ? messages.text("word-other-world")
                 : messages.text("word-blocks", "amount", Math.round(context.distance())));
@@ -173,19 +174,5 @@ public final class WaystoneMenu implements InventoryHolder {
 
     private static ItemStack icon(Material material, String name) {
         return Icons.create(material, name, List.of());
-    }
-
-    /** Während eines Klicks darf man ein Inventar nicht schließen, deshalb erst im nächsten Tick. */
-    private void closeSoon() {
-        Bukkit.getScheduler().runTask(plugin, () -> of(player.getOpenInventory().getTopInventory())
-                .filter(open -> open == this)
-                .ifPresent(open -> player.closeInventory()));
-    }
-
-    /** Das Menü hinter einem Inventar, falls es eines ist. {@code null} zählt als keines. */
-    public static Optional<WaystoneMenu> of(Inventory inventory) {
-        return inventory != null && inventory.getHolder() instanceof WaystoneMenu menu
-                ? Optional.of(menu)
-                : Optional.empty();
     }
 }

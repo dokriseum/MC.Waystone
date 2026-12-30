@@ -6,7 +6,11 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.Objects;
+import java.util.logging.Level;
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -15,6 +19,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 public final class ConfigLoader {
 
     private static final String FILE_NAME = "config.yml";
+    private static final String TEMPLATE_NAME = "config-vorlage.yml";
 
     private final JavaPlugin plugin;
     private final YamlConfiguration defaults;
@@ -37,6 +42,29 @@ public final class ConfigLoader {
         YamlConfiguration user = new YamlConfiguration();
         user.load(file);
         return new ConfigReader(user, defaults, "", plugin.getLogger()::warning);
+    }
+
+    /**
+     * Legt die mitgelieferte config.yml als Vorlage daneben. Nach einem Update stehen dort auch die
+     * neuen Einträge samt Erklärung, ohne dass die eigene Datei angefasst wird.
+     */
+    public void updateTemplate() {
+        Path template = plugin.getDataFolder().toPath().resolve(TEMPLATE_NAME);
+        try (InputStream in = Objects.requireNonNull(plugin.getResource(FILE_NAME), FILE_NAME)) {
+            byte[] bundled = in.readAllBytes();
+            boolean isUpdate = Files.exists(plugin.getDataFolder().toPath().resolve(FILE_NAME));
+            if (Files.exists(template) && Arrays.equals(Files.readAllBytes(template), bundled)) {
+                return;
+            }
+            Files.createDirectories(template.getParent());
+            Files.write(template, bundled);
+            if (isUpdate) {
+                plugin.getLogger().info("Es gibt neue Einstellungen. Sie stehen mit Erklärung in " + TEMPLATE_NAME
+                        + ". Was in deiner config.yml fehlt, läuft mit dem Standardwert.");
+            }
+        } catch (IOException e) {
+            plugin.getLogger().log(Level.WARNING, TEMPLATE_NAME + " konnte nicht geschrieben werden.", e);
+        }
     }
 
     /** Nur die mitgelieferten Werte. Notlösung, wenn die Datei beim Start unlesbar ist. */

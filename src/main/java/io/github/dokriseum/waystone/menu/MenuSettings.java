@@ -8,6 +8,7 @@ import org.bukkit.Material;
 public record MenuSettings(
         String title,
         int rows,
+        boolean groupByWorld,
         Sort sort,
         Material icon,
         String entryName,
@@ -27,6 +28,7 @@ public record MenuSettings(
         return new MenuSettings(
                 config.string("title"),
                 config.integer("rows", 1, 5),
+                config.bool("group-by-world"),
                 config.choice(Sort.class, "sort"),
                 config.string("icon").trim().equalsIgnoreCase("AUTO") ? null : config.item("icon"),
                 config.string("entry-name"),

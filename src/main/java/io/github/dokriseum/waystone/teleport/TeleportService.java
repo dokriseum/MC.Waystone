@@ -8,6 +8,7 @@ import io.github.dokriseum.waystone.api.event.WaystoneTeleportedEvent;
 import io.github.dokriseum.waystone.config.ConfigReader;
 import io.github.dokriseum.waystone.config.Messages;
 import io.github.dokriseum.waystone.core.AccessService;
+import io.github.dokriseum.waystone.core.Permissions;
 import io.github.dokriseum.waystone.core.WaystoneRegistry;
 import io.github.dokriseum.waystone.core.WaystoneService;
 import io.github.dokriseum.waystone.cost.Cost;
@@ -38,7 +39,6 @@ import org.bukkit.scheduler.BukkitTask;
  */
 public final class TeleportService implements Listener {
 
-    private static final String BYPASS_WARMUP = "waystone.bypass.warmup";
     /** Etwas Spiel, damit Umschauen und leichtes Rutschen den Countdown nicht abbrechen. */
     private static final double MOVE_TOLERANCE_SQUARED = 0.5 * 0.5;
 
@@ -113,7 +113,7 @@ public final class TeleportService implements Listener {
         if (check(player, origin, target).isEmpty()) {
             return;
         }
-        if (warmupSeconds == 0 || player.hasPermission(BYPASS_WARMUP)) {
+        if (warmupSeconds == 0 || player.hasPermission(Permissions.BYPASS_WARMUP)) {
             travel(player, origin, target);
         } else {
             startCountdown(player, origin, target);
@@ -214,6 +214,11 @@ public final class TeleportService implements Listener {
         // Zum Schluss, weil dafür der Chunk am Ziel geladen werden muss.
         if (!service.verify(current.get())) {
             messages.send(player, "teleport-gone");
+            return Optional.empty();
+        }
+        // Dabei kann aufgefallen sein, dass am Ziel das Schild fehlt.
+        if (!registry.byId(target.id()).map(access::isReady).orElse(false)) {
+            messages.send(player, "teleport-no-access");
             return Optional.empty();
         }
         return Optional.of(context);

@@ -18,6 +18,13 @@ public record BlockPos(UUID worldId, int x, int y, int z) {
         return new BlockPos(worldId, x, y - 1, z);
     }
 
+    public boolean isAt(Block block) {
+        return x == block.getX()
+                && y == block.getY()
+                && z == block.getZ()
+                && worldId.equals(block.getWorld().getUID());
+    }
+
     public ChunkPos chunk() {
         return new ChunkPos(worldId, x >> 4, z >> 4);
     }

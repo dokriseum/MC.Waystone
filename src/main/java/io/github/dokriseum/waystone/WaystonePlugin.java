@@ -19,6 +19,7 @@ import io.github.dokriseum.waystone.module.HologramModule;
 import io.github.dokriseum.waystone.module.MenuModule;
 import io.github.dokriseum.waystone.module.ProtectionModule;
 import io.github.dokriseum.waystone.module.RenameItemModule;
+import io.github.dokriseum.waystone.module.SignModule;
 import io.github.dokriseum.waystone.module.TeleportModule;
 import io.github.dokriseum.waystone.module.VisibilityModule;
 import io.github.dokriseum.waystone.storage.YamlWaystoneStorage;
@@ -40,6 +41,7 @@ public class WaystonePlugin extends JavaPlugin {
     /** Hier kommt ein neues Modul hinein. Sein Abschnitt in der config.yml heißt wie seine id. */
     private static List<WaystoneModule> builtInModules() {
         return List.of(
+                new SignModule(),
                 new CreationModule(),
                 new ProtectionModule(),
                 new VisibilityModule(),
@@ -54,6 +56,7 @@ public class WaystonePlugin extends JavaPlugin {
     @Override
     public void onEnable() {
         configLoader = new ConfigLoader(this);
+        configLoader.updateTemplate();
         WaystoneCore starting = new WaystoneCore(
                 this, new YamlWaystoneStorage(getDataFolder().toPath().resolve("waystones.yml"), getLogger()));
         try {

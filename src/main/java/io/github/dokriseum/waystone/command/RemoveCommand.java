@@ -2,6 +2,7 @@ package io.github.dokriseum.waystone.command;
 
 import io.github.dokriseum.waystone.api.WaystoneApi;
 import io.github.dokriseum.waystone.api.event.RemovalCause;
+import io.github.dokriseum.waystone.core.Permissions;
 import io.github.dokriseum.waystone.model.Waystone;
 import java.util.List;
 import org.bukkit.entity.Player;
@@ -10,7 +11,7 @@ import org.bukkit.entity.Player;
 public final class RemoveCommand extends TargetedCommand {
 
     public RemoveCommand(WaystoneApi api) {
-        super("remove", "remove", api);
+        super("remove", "remove", Permissions.BREAK, api);
     }
 
     @Override

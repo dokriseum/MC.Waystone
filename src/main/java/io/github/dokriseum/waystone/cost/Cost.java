@@ -5,6 +5,7 @@ import io.github.dokriseum.waystone.api.CostType;
 import io.github.dokriseum.waystone.api.ExtensionPoint;
 import io.github.dokriseum.waystone.config.ConfigReader;
 import io.github.dokriseum.waystone.config.Messages;
+import io.github.dokriseum.waystone.core.Permissions;
 import java.util.List;
 import java.util.stream.Collectors;
 import org.bukkit.GameMode;
@@ -12,8 +13,6 @@ import org.bukkit.entity.Player;
 
 /** Ein vollständiger Preis aus einem Abschnitt {@code cost}. */
 public final class Cost {
-
-    private static final String BYPASS = "waystone.bypass.cost";
 
     private final ExtensionPoint<CostType> types;
     private final ConfigReader config;
@@ -54,7 +53,7 @@ public final class Cost {
 
     /** Wer im Kreativmodus ist, hat ohnehin alles und zahlt deshalb nichts. */
     private static boolean isExempt(Player player) {
-        return player.getGameMode() == GameMode.CREATIVE || player.hasPermission(BYPASS);
+        return player.getGameMode() == GameMode.CREATIVE || player.hasPermission(Permissions.BYPASS_COST);
     }
 
     /** Liest neu ein, sobald ein anderes Plugin eine weitere Art von Kosten angemeldet hat. */

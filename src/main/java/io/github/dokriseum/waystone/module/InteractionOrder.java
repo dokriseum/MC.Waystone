@@ -3,6 +3,8 @@ package io.github.dokriseum.waystone.module;
 /** In welcher Reihenfolge die mitgelieferten Module auf einen Rechtsklick reagieren. */
 public final class InteractionOrder {
 
+    /** Auf ein fehlendes Schild hinweisen. */
+    public static final int SIGN = 50;
     /** Fremde private Wegschreine abweisen. */
     public static final int VISIBILITY = 100;
     /** Als entdeckt merken. */

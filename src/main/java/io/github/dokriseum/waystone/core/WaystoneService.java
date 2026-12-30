@@ -5,11 +5,13 @@ import io.github.dokriseum.waystone.api.event.WaystoneChangedEvent;
 import io.github.dokriseum.waystone.api.event.WaystoneCreateEvent;
 import io.github.dokriseum.waystone.api.event.WaystoneCreatedEvent;
 import io.github.dokriseum.waystone.api.event.WaystoneRemovedEvent;
-import io.github.dokriseum.waystone.model.Visibility;
 import io.github.dokriseum.waystone.model.Waystone;
 import io.github.dokriseum.waystone.structure.Blueprints;
 import java.util.Optional;
+import java.util.UUID;
+import java.util.function.UnaryOperator;
 import org.bukkit.Material;
+import org.bukkit.Tag;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
@@ -59,15 +61,6 @@ public final class WaystoneService {
         call(new WaystoneRemovedEvent(current.get(), cause, player));
     }
 
-    /** Der Name muss vorher durch {@link NamePolicy#check} gelaufen sein. */
-    public Waystone rename(Waystone waystone, String name) {
-        return change(waystone, waystone.withName(name));
-    }
-
-    public Waystone setVisibility(Waystone waystone, Visibility visibility) {
-        return change(waystone, waystone.withVisibility(visibility));
-    }
-
     /**
      * Prüft, ob die Blöcke noch stehen, und entfernt den Wegschrein sonst. Lädt den Chunk, falls nötig.
      *
@@ -84,15 +77,38 @@ public final class WaystoneService {
         Material lower = base.get().getType();
         Material upper = base.get().getRelative(0, 1, 0).getType();
         // Auch die Blöcke vom Bautag zählen: Ein geänderter Bauplan soll nichts zerstören.
-        if (lower == waystone.base() && upper == waystone.activator() || blueprints.matches(lower, upper)) {
-            return true;
+        boolean intact =
+                lower == waystone.base() && upper == waystone.activator() || blueprints.matches(lower, upper);
+        if (!intact) {
+            remove(waystone, RemovalCause.DESTROYED, null);
+            return false;
         }
-        remove(waystone, RemovalCause.DESTROYED, null);
-        return false;
+        update(waystone.id(), WaystoneService::withoutMissingSign);
+        return true;
     }
 
-    private Waystone change(Waystone previous, Waystone updated) {
-        if (previous.equals(updated) || registry.byId(previous.id()).isEmpty()) {
+    /**
+     * Ändert einen Wegschrein. Die Änderung setzt immer auf der neuesten Fassung auf, zum Beispiel
+     * {@code update(id, waystone -> waystone.withScope(Scope.LOCAL))}. Neue Namen müssen vorher durch
+     * {@link NamePolicy#check} gelaufen sein.
+     *
+     * @return die neue Fassung, oder leer, wenn es den Wegschrein nicht mehr gibt
+     */
+    public Optional<Waystone> update(UUID id, UnaryOperator<Waystone> change) {
+        return registry.byId(id).map(previous -> store(previous, change.apply(previous)));
+    }
+
+    private static Waystone withoutMissingSign(Waystone waystone) {
+        boolean missing = waystone.hasSign()
+                && waystone.sign().isLoaded()
+                && waystone.sign().block()
+                        .filter(block -> Tag.SIGNS.isTagged(block.getType()))
+                        .isEmpty();
+        return missing ? waystone.withSign(null) : waystone;
+    }
+
+    private Waystone store(Waystone previous, Waystone updated) {
+        if (previous.equals(updated)) {
             return previous;
         }
         registry.put(updated);

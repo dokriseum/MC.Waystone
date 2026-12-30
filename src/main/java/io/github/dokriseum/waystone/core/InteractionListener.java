@@ -7,6 +7,7 @@ import io.github.dokriseum.waystone.config.Messages;
 import io.github.dokriseum.waystone.model.Waystone;
 import java.util.Optional;
 import org.bukkit.GameMode;
+import org.bukkit.Tag;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
@@ -51,23 +52,32 @@ public final class InteractionListener implements Listener {
             return;
         }
         Optional<Waystone> clicked = registry.at(event.getClickedBlock());
-        if (clicked.isEmpty() || !service.verify(clicked.get())) {
+        if (clicked.isEmpty()
+                || !clicked.get().hasSign() && isSign(event.getItem())
+                || !service.verify(clicked.get())) {
             return;
         }
+        // Beim Prüfen kann aufgefallen sein, dass das Schild fehlt.
+        Waystone waystone = registry.byId(clicked.get().id()).orElseThrow();
         // Beide Hände sperren, sonst setzt die Zweithand noch einen Block.
         event.setCancelled(true);
         if (event.getHand() != EquipmentSlot.HAND) {
             return;
         }
-        if (!player.hasPermission(AccessService.USE)) {
+        if (!player.hasPermission(Permissions.USE)) {
             messages.send(player, "no-permission");
             return;
         }
         ItemStack item = player.getInventory().getItemInMainHand();
         for (InteractionHandler handler : handlers.all()) {
-            if (handler.handle(player, clicked.get(), item)) {
+            if (handler.handle(player, waystone, item)) {
                 return;
             }
         }
+    }
+
+    /** Ein Schild soll man ohne Schleichen an einen Wegschrein hängen können, der noch keines hat. */
+    private static boolean isSign(ItemStack item) {
+        return item != null && Tag.STANDING_SIGNS.isTagged(item.getType());
     }
 }

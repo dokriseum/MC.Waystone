@@ -3,6 +3,7 @@ package io.github.dokriseum.waystone.command;
 import io.github.dokriseum.waystone.api.SubCommand;
 import io.github.dokriseum.waystone.api.WaystoneApi;
 import io.github.dokriseum.waystone.core.NamePolicy;
+import io.github.dokriseum.waystone.core.Permissions;
 import io.github.dokriseum.waystone.core.WaystonePlaceholders;
 import io.github.dokriseum.waystone.model.Waystone;
 import java.util.Comparator;
@@ -31,6 +32,11 @@ public final class ListCommand implements SubCommand {
     }
 
     @Override
+    public String permission() {
+        return Permissions.COMMAND_LIST;
+    }
+
+    @Override
     public void run(CommandSender sender, List<String> args) {
         List<Waystone> waystones = api.access().usableBy(sender).stream()
                 .sorted(Comparator.comparing(waystone -> NamePolicy.key(waystone.name())))
@@ -47,7 +53,7 @@ public final class ListCommand implements SubCommand {
                 .skip((page - 1L) * PAGE_SIZE)
                 .limit(PAGE_SIZE)
                 .forEach(waystone -> api.messages().send(
-                        sender, "command-list-line", WaystonePlaceholders.of(waystone, api.messages())));
+                        sender, "command-list-line", WaystonePlaceholders.of(waystone, api)));
     }
 
     private static int parse(String text) {

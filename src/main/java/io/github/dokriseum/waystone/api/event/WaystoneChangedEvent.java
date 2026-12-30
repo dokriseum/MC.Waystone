@@ -3,7 +3,7 @@ package io.github.dokriseum.waystone.api.event;
 import io.github.dokriseum.waystone.model.Waystone;
 import org.bukkit.event.HandlerList;
 
-/** Name oder Sichtbarkeit haben sich geändert. {@link #getWaystone()} ist die neue Fassung. */
+/** Name, Sichtbarkeit, Reichweite oder Schild haben sich geändert. {@link #getWaystone()} ist die neue Fassung. */
 public final class WaystoneChangedEvent extends WaystoneEvent {
 
     private static final HandlerList HANDLERS = new HandlerList();
