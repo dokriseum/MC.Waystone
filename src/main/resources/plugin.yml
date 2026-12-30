@@ -1,0 +1,48 @@
+name: Waystone
+version: '${project.version}'
+main: io.github.dokriseum.waystone.WaystonePlugin
+api-version: '26.3'
+description: ${project.description}
+author: dokriseum
+website: https://github.com/dokriseum/MC.Waystone
+
+commands:
+  waystone:
+    description: Wegschreine auflisten und verwalten
+    usage: /<command> help
+    aliases: [ws, wegschrein]
+
+permissions:
+  waystone.use:
+    description: Wegschreine anklicken und sich teleportieren
+    default: true
+  waystone.create:
+    description: Wegschreine bauen
+    default: true
+  waystone.command.teleport:
+    description: Mit /waystone tp ohne eigenen Startpunkt reisen
+    default: op
+  waystone.name.colors:
+    description: Farbcodes wie &a in Namen verwenden
+    default: op
+  waystone.admin:
+    description: Alle Wegschreine sehen, umbenennen und abbauen
+    default: op
+  waystone.reload:
+    description: Die config.yml neu laden
+    default: op
+  waystone.bypass.cost:
+    description: Zahlt keine Kosten
+    default: false
+  waystone.bypass.cooldown:
+    description: Muss zwischen zwei Reisen nicht warten
+    default: false
+  waystone.bypass.warmup:
+    description: Reist ohne Countdown
+    default: false
+  waystone.bypass.combat:
+    description: Darf auch kurz nach einem Kampf reisen
+    default: false
+  waystone.bypass.limit:
+    description: Darf beliebig viele Wegschreine besitzen
+    default: op
